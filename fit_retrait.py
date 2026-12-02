@@ -117,7 +117,8 @@ def alpha_1d(N: float, k: float, De: float, beta: float, alpha_crit: float,
     nstep : nombre de pas (défaut : len(mult_t), sinon nb_pas(duree_simulee()) ).
 
     D_eff(x, t) = De * (1 + beta * max(0, alpha - alpha_crit)**m) : la fissuration
-    (liée à la carbonatation locale) accélère la diffusion du CO2.
+    (liée à la carbonatation locale) accélère la diffusion du CO2. Transport résolu sous forme
+    conservative d/dx(D_eff dc/dx) = N k (c/c_s)(1 - alpha), D_eff moyenné aux demi-noeuds.
     mult_t (nstep,) : facteur (1 + F(w(t))) du couplage piloté par les données, appliqué à tout x."""
     if nstep is None:
         nstep = len(mult_t) if mult_t is not None else nb_pas(duree_simulee())
@@ -127,15 +128,20 @@ def alpha_1d(N: float, k: float, De: float, beta: float, alpha_crit: float,
     h = 1 / DX ** 2
     rhs = np.zeros(NX); rhs[0] = 1.0
     for s in range(nstep):
+        # forme conservative : d/dx(D_eff du/dx) = N k (1 - alpha) u / C0, D_eff aux demi-noeuds
         d_eff = De * (1 + beta * np.maximum(0.0, al - alpha_crit) ** m)   # vecteur, taille NX
         if mult_t is not None:
             d_eff = d_eff * mult_t[s]
-        lam = N * (k / 86400.0) * (1 - al) / (d_eff * C0)
-        ab[1] = 2 * h + lam
-        ab[0, 1:] = -h
-        ab[2, :-1] = -h
-        ab[1, 0] = 1.0; ab[0, 1] = 0.0   # u(face) = 1
-        ab[2, -2] = -2 * h               # symétrie au centre
+        d_demi = 0.5 * (d_eff[:-1] + d_eff[1:])                            # D_{i+1/2}, taille NX-1
+        reac = N * (k / 86400.0) * (1 - al) / C0
+        dm = np.concatenate([[0.0], d_demi])                               # D_{i-1/2}
+        dp = np.concatenate([d_demi, [0.0]])                               # D_{i+1/2}
+        dp[-1] = dm[-1]                                                    # symétrie au centre (noeud fantôme)
+        ab[1] = (dm + dp) * h + reac
+        ab[0, 1:] = -dp[:-1] * h                                           # coefficient de u_{i+1} (ligne i)
+        ab[2, :-1] = -dm[1:] * h                                           # coefficient de u_{i-1} (ligne i)
+        ab[2, -2] = -2 * dm[-1] * h                                        # symétrie : u_{NX} = u_{NX-2}
+        ab[1, 0] = 1.0; ab[0, 1] = 0.0                                     # u(face) = 1
         u = np.clip(solve_banded((1, 1), ab, rhs), 0, 1)
         al = 1 - (1 - al) * np.exp(-k * u * DT)
         out[s + 1] = al
