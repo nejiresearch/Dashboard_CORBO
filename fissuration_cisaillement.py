@@ -68,6 +68,7 @@ W_MIN = 5.0                      # µm : ouverture initiale minimale d'un candid
 DIST_MIN = 2.0                   # mm : deux centres plus proches sont fusionnés (le plus faible est retiré)
 DECALAGE_MAX = 4.0               # mm
 N_MAX = 25
+MAX_NFEV_GLOBAL = 300     # évaluations max de l'ajustement global (60 s'arrêtait avant convergence)
 
 # Presets « câble / pose » (OBRstudio). inv_lambda_mm : 1/λ imposé du câble. Le cœur est borné à A_CUBE_MM.
 PRESETS = {
@@ -429,7 +430,7 @@ def global_regularise(xs, rs, C0, W0, L0, A0, B0):
     lo = np.r_[np.zeros(nT), np.full(n, LAM_MIN), np.zeros(nT), np.minimum(np.maximum(C0 - DECALAGE_MAX, xs[0].min() + MARGE_BORD), C0 - 1e-6), np.full(T, -bb)]
     hi = np.r_[np.full(nT, PLAFOND_UM), np.full(n, LAM_MAX), np.full(nT, max(A_MAX, 1e-6)), np.maximum(np.minimum(C0 + DECALAGE_MAX, xs[0].max() - MARGE_BORD), C0 + 1e-6), np.full(T, bb)]
     q0 = np.clip(q0, lo + 1e-9, hi - 1e-9)
-    s = least_squares(f, q0, bounds=(lo, hi), jac=jac, max_nfev=60,
+    s = least_squares(f, q0, bounds=(lo, hi), jac=jac, max_nfev=MAX_NFEV_GLOBAL,
                       x_scale=np.r_[np.full(nT, 5.0), np.full(n, 0.05), np.full(nT, 2.0), np.full(n, 2.0), np.full(T, 500.0)])
     return depaqueter(s.x)
 
