@@ -27,7 +27,8 @@ JOURS_CIBLES = [1, 4, 7, 14, 22, 28, 42, 54, 74, 88, 98, 110]               # da
 DEMI_COEUR_MM = 10.0
 
 # charte graphique (proche des figures de l'article : simple_white, Times, cadre noir)
-COULEUR = "#1f5fa8"
+COULEUR = "#1f5fa8"          # côté fond (Z < 50 mm) et cœur
+COULEUR_REMPL = "#c0392b"    # côté remplissage (Z > 50 mm), si les côtés sont séparés
 FONT_FAMILY = "Times New Roman"
 FONT_SIZE = 18
 
@@ -53,8 +54,10 @@ def dates_proches(temps, cibles):
     return sorted({float(temps[np.argmin(np.abs(temps - c))]) for c in cibles})
 
 
-def series(df, segments, quantiles, dates=None):
-    """Tableau long (plan, t_j, med, bas, haut, n) : statistiques par plan et par date sur les segments donnés."""
+def series(df, segments, quantiles, dates=None, par_cote=False):
+    """Tableau long (plan, cote, t_j, med, bas, haut, n) : statistiques par plan (et par côté si par_cote) et par date.
+    cote = « rempl. » pour les segments X/Y situés à Z > 50 mm (moitié côté face de remplissage), « fond » sinon ;
+    le cœur des segments traversants Z est toujours « fond »."""
     L, m = CUBE_SIDE_M, 5e-4
     d = df[df["segment"].isin(segments) & df["valeur_microdefs"].notna()]
     if dates is not None:
@@ -63,17 +66,20 @@ def series(df, segments, quantiles, dates=None):
     coeur = (d["axe_mesure"] != "Z") | ((d["Z_m"] - L / 2).abs() < DEMI_COEUR_MM / 1000)
     d = d[dans & coeur]
     if d.empty:
-        return pd.DataFrame(columns=["plan", "t_j", "med", "bas", "haut", "n"])
+        return pd.DataFrame(columns=["plan", "cote", "t_j", "med", "bas", "haut", "n"])
     d = d.assign(plan=[plan_segment(a, p) for a, p in zip(d["axe_mesure"], d["plan_profondeur_mm"])])
+    z_seg = d.groupby("segment")["Z_m"].transform("median")
+    rempl = par_cote & (d["axe_mesure"] != "Z") & (z_seg > L / 2)
+    d = d.assign(cote=np.where(rempl, "rempl.", "fond"))
     q = quantiles or (0.5, 0.5)
-    g = d.groupby(["plan", "temps_ecoule_j"])["valeur_microdefs"]
+    g = d.groupby(["plan", "cote", "temps_ecoule_j"])["valeur_microdefs"]
     out = pd.DataFrame({"med": g.median(), "bas": g.quantile(q[0]), "haut": g.quantile(q[1]), "n": g.size()})
     return out.reset_index().rename(columns={"temps_ecoule_j": "t_j"})
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
-def _series_cache(_df, cube, segments, quantiles, dates):
-    return series(_df, list(segments), quantiles, None if dates is None else list(dates))
+def _series_cache(_df, cube, segments, quantiles, dates, par_cote):
+    return series(_df, list(segments), quantiles, None if dates is None else list(dates), par_cote)
 
 
 def _ecarter(points, ecart_min):
@@ -103,36 +109,44 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
     for j, cube in enumerate(cubes, start=1):
         s = series_par_cube[cube]
         fins = []
-        for plan in PLANS:
-            g = s[s["plan"] == plan].sort_values("t_j")
+        for plan, cote in [(p, c) for p in PLANS for c in ("fond", "rempl.")]:
+            g = s[(s["plan"] == plan) & (s["cote"] == cote)].sort_values("t_j")
             if g.empty:
                 continue
             a = OPACITE[plan]
+            couleur = COULEUR_REMPL if cote == "rempl." else COULEUR
+            nom = plan + (" (rempl.)" if cote == "rempl." else "")
             if avec_env:
                 fig.add_trace(go.Scatter(x=g["t_j"], y=g["haut"], mode="lines", line=dict(width=0), hoverinfo="skip",
                                          showlegend=False), row=1, col=j)
                 fig.add_trace(go.Scatter(x=g["t_j"], y=g["bas"], mode="lines", line=dict(width=0), fill="tonexty",
-                                         fillcolor=_rgba(COULEUR, 0.12 * a + 0.03), hoverinfo="skip", showlegend=False),
+                                         fillcolor=_rgba(couleur, 0.12 * a + 0.03), hoverinfo="skip", showlegend=False),
                               row=1, col=j)
             fig.add_trace(go.Scatter(
-                x=g["t_j"], y=g["med"], mode="lines+markers" if marqueurs else "lines", name=plan,
-                line=dict(color=_rgba(COULEUR, a), width=2.5), marker=dict(color=_rgba(COULEUR, a), size=7),
+                x=g["t_j"], y=g["med"], mode="lines+markers" if marqueurs else "lines", name=nom,
+                line=dict(color=_rgba(couleur, a), width=2.5), marker=dict(color=_rgba(couleur, a), size=7),
                 customdata=np.c_[g["n"]], showlegend=False,
-                hovertemplate=f"{cube}, {plan}<br>j %{{x:.1f}} : %{{y:.0f}} µε<br>n = %{{customdata[0]}}<extra></extra>"),
+                hovertemplate=f"{cube}, {nom}<br>j %{{x:.1f}} : %{{y:.0f}} µε<br>n = %{{customdata[0]}}<extra></extra>"),
                 row=1, col=j)
             if etiquettes:
                 e = g.iloc[-1]
-                fins.append((float(e["t_j"]), float(e["med"]), f"{plan} {e['med']:.0f}".replace("-", "−")))
+                fins.append((float(e["t_j"]), float(e["med"]), f"{nom} {e['med']:.0f}".replace("-", "−"), couleur))
         if etiquettes and fins:
-            for (x, y), texte in zip(_ecarter([(x, y) for x, y, _ in fins], ecart_min), (t for _, _, t in fins)):
+            for (x, y), (_, _, texte, coul) in zip(_ecarter([(x, y) for x, y, _, _ in fins], ecart_min), fins):
                 fig.add_annotation(x=x, y=y, text=texte, xanchor="left", yanchor="middle", xshift=8, showarrow=False,
-                                   row=1, col=j, font=dict(family=FONT_FAMILY, size=FONT_SIZE - 4, color="black"))
+                                   row=1, col=j, font=dict(family=FONT_FAMILY, size=FONT_SIZE - 4,
+                                                           color=coul if coul == COULEUR_REMPL else "black"))
         fig.add_annotation(text=cube, xref=f"x{'' if j == 1 else j} domain", yref=f"y{'' if j == 1 else j} domain", x=0.02, y=0.98,
                            xanchor="left", yanchor="top", showarrow=False,
                            font=dict(family=FONT_FAMILY, size=FONT_SIZE + 2, color="black"))
+    if any((s["cote"] == "rempl.").any() for s in series_par_cube.values() if not s.empty):
+        fig.add_annotation(text=f"<span style='color:{COULEUR}'>━ côté fond (Z < 50 mm)</span>   "
+                                f"<span style='color:{COULEUR_REMPL}'>━ côté remplissage (Z > 50 mm)</span>",
+                           xref="paper", yref="paper", x=0, y=1.0, xanchor="left", yanchor="bottom", showarrow=False,
+                           font=dict(family=FONT_FAMILY, size=FONT_SIZE - 3))
     xmax = 28 * np.ceil(tmax / 28)
     fig.update_xaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", showgrid=False,
-                     tickmode="linear", tick0=0, dtick=28, range=[0, xmax * (1.22 if etiquettes else 1.02)],
+                     tickmode="array", tickvals=list(np.arange(0, xmax + 1, 28)), range=[0, xmax * ((1.40 if any((s["cote"] == "rempl.").any() for s in series_par_cube.values() if not s.empty) else 1.22) if etiquettes else 1.02)],
                      title_text="Temps d'exposition au CO₂ (j)")
     fig.update_yaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside",
                      showgrid=True, gridcolor="rgba(0,0,0,0.12)", zeroline=True, zerolinecolor="black", zerolinewidth=1)
@@ -141,13 +155,13 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
     etendue = float(tout.max() - tout.min() or 1.0)
     fig.update_yaxes(range=[float(tout.min()) - 0.05 * etendue, float(tout.max()) + 0.15 * etendue])  # place pour C12 / C34
     fig.update_yaxes(title_text="Déformation médiane (µε)", row=1, col=1)
-    fig.update_layout(template="simple_white", height=560, margin=dict(l=90, r=30, t=30, b=70),
+    fig.update_layout(template="simple_white", height=580, margin=dict(l=90, r=30, t=50, b=70),
                       font=dict(family=FONT_FAMILY, size=FONT_SIZE, color="black"), hovermode="closest")
     fig.update_yaxes(showgrid=True, gridcolor="rgba(0,0,0,0.12)")   # simple_white masque la grille : on la rétablit
     return fig
 
 
-def _cases_a_cocher(cube, t, cle):
+def _cases_a_cocher(cube, t, cle, tout_cocher=False):
     """Cases à cocher par plan ; retourne la liste des segments cochés."""
     st.markdown(f"**{cube}**")
     choisis = []
@@ -159,7 +173,7 @@ def _cases_a_cocher(cube, t, cle):
         cols[0].markdown(f"*{plan}*")
         for k, r in enumerate(lignes.itertuples()):
             info = f"{r.axe}" + (f", {r.cote} {r.dist_mm:g} mm" if r.cote else "")
-            if cols[1 + k % 4].checkbox(r.segment, value=r.segment not in EXCLUS[cube], key=f"{cle}_{cube}_{r.segment}",
+            if cols[1 + k % 4].checkbox(r.segment, value=tout_cocher or r.segment not in EXCLUS[cube], key=f"{cle}_{cube}_{r.segment}",
                                         help=info):
                 choisis.append(r.segment)
     return choisis
@@ -177,13 +191,16 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
     tabs = {c: table_segments(d) for c, d in dfs.items()}
 
     with st.expander("☑️ Segments pris en compte", expanded=True):
+        par_cote = st.checkbox("Distinguer en rouge le côté remplissage (segments X/Y à Z > 50 mm : s4–s12)", value=True,
+                               key="cmp_cote")
         st.caption("Survoler une case : axe mesuré, côté (fond Z = 0 / remplissage Z = 100) et distance à la face XY. "
-                   "Par défaut, C12 s6–s12 sont exclus (section 5.5).")
+                   "Côté remplissage distingué : tous les segments sont cochés par défaut ; sinon, C12 s6–s12 sont "
+                   "exclus (section 5.5).")
         col_a, col_b = st.columns(2)
         with col_a:
-            sel_c12 = _cases_a_cocher("C12", tabs["C12"], "cmp")
+            sel_c12 = _cases_a_cocher("C12", tabs["C12"], "cmp" + ("r" if par_cote else ""), par_cote)
         with col_b:
-            sel_c34 = _cases_a_cocher("C34", tabs["C34"], "cmp")
+            sel_c34 = _cases_a_cocher("C34", tabs["C34"], "cmp" + ("r" if par_cote else ""), par_cote)
     sel = {"C12": sel_c12, "C34": sel_c34}
 
     c1, c2, c3, c4 = st.columns(4)
@@ -196,7 +213,7 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
     par_cube = {}
     for c in CUBES:
         dates = tuple(dates_proches(dfs[c]["temps_ecoule_j"].dropna(), JOURS_CIBLES)) if choix_dates.startswith("12") else None
-        par_cube[c] = _series_cache(dfs[c], c, tuple(sel[c]), q, dates)
+        par_cube[c] = _series_cache(dfs[c], c, tuple(sel[c]), q, dates, par_cote)
     if all(s.empty for s in par_cube.values()):
         st.info("Aucun segment coché.")
         return
@@ -210,5 +227,6 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
     st.download_button("⬇️ Séries (CSV)", tab.to_csv(index=False, sep=";").encode("utf-8"),
                        file_name="figure2_C12_C34.csv", mime="text/csv")
     with st.expander("📜 Script Python reproductible (notebook)"):
-        st.code(sg.gen_comparaison_cubes(sel["C12"], sel["C34"], q, choix_dates.startswith("12"), marqueurs, etiquettes),
+        st.code(sg.gen_comparaison_cubes(sel["C12"], sel["C34"], q, choix_dates.startswith("12"), marqueurs, etiquettes,
+                                         par_cote),
                 language="python")
