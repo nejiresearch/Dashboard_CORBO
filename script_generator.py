@@ -833,7 +833,7 @@ R3.figure_retrait_3d(THETA, DE, DATES, CUBE, g_prep, SEGMENTS, couplage=COUPLAGE
 
 # ------------------------------------------------------------------ onglet 12 : C12 vs C34 (figure 2)
 
-def gen_comparaison_cubes(segs_c12, segs_c34, quantiles, douze_dates, marqueurs, etiquettes, par_cote=False) -> str:
+def gen_comparaison_cubes(segs_c12, segs_c34, quantiles, douze_dates, marqueurs, etiquettes, par_cote=False, racine=False) -> str:
     """Script autonome reproduisant la figure de l'onglet « C12 vs C34 » : lit les deux CSV, mêmes fonctions
     (copiées depuis onglet_comparaison.py), même charte graphique."""
     import onglet_comparaison as oc
@@ -844,7 +844,8 @@ def gen_comparaison_cubes(segs_c12, segs_c34, quantiles, douze_dates, marqueurs,
                 f"DOUZE_DATES = {bool(douze_dates)!r}   # True : 12 dates les plus proches de JOURS_CIBLES ; False : toutes\n"
                 f"MARQUEURS = {bool(marqueurs)!r}\n"
                 f"ETIQUETTES = {bool(etiquettes)!r}\n"
-                f"PAR_COTE = {bool(par_cote)!r}   # côté remplissage (Z > 50 mm) en rouge\n")
+                f"PAR_COTE = {bool(par_cote)!r}   # côté remplissage (Z > 50 mm) en rouge\n"
+                f"RACINE = {bool(racine)!r}   # abscisse en √t\n")
     return '''"""
 Script généré automatiquement depuis le Dashboard Carbonatation (onglet « C12 vs C34 », figure 2 de l'article).
 Déformation médiane par plan en fonction du temps, un panneau par cube.
@@ -893,8 +894,9 @@ for cube, path in CSV_PATHS.items():
     dates = dates_proches(df["temps_ecoule_j"].dropna(), JOURS_CIBLES) if DOUZE_DATES else None
     par_cube[cube] = series(df, SEGMENTS[cube], QUANTILES, dates, PAR_COTE)
 tmax = max(float(s["t_j"].max()) for s in par_cube.values() if not s.empty)
-fig = figure(par_cube, QUANTILES is not None, MARQUEURS, ETIQUETTES, tmax)
+fig = figure(par_cube, QUANTILES is not None, MARQUEURS, ETIQUETTES, tmax, RACINE)
+nom = "figure2_C12_C34" + ("_racine_t" if RACINE else "")
 fig.show()
-fig.write_image("figure2_C12_C34.pdf")
-fig.write_image("figure2_C12_C34.png", scale=2)
+fig.write_image(nom + ".pdf")
+fig.write_image(nom + ".png", scale=2)
 '''
