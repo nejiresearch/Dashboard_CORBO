@@ -30,7 +30,11 @@ DEMI_COEUR_MM = 10.0
 COULEUR = "#1f5fa8"          # côté fond (Z < 50 mm) et cœur
 COULEUR_REMPL = "#c0392b"    # côté remplissage (Z > 50 mm), si les côtés sont séparés
 FONT_FAMILY = "Times New Roman"
-FONT_SIZE = 18
+LARGEUR, HAUTEUR = 1600, 720        # px : figure double colonne (≈ 17,4 cm), exportée ×2 → ≈ 470 dpi
+TAILLE_TITRE = 30                   # titres d'axes
+TAILLE_GRAD = 26                    # graduations
+TAILLE_ETIQ = 22                    # étiquettes de fin de courbe, légende
+TAILLE_PANNEAU = 30                 # (a) C12, (b) C34
 
 
 def plan_segment(axe, plan_nominal):
@@ -101,11 +105,23 @@ def _rgba(hexa, a):
 
 
 def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
-    """Deux panneaux côte à côte (C12 | C34), axe des ordonnées commun."""
+    """Figure de l'article : deux panneaux côte à côte (a) C12 | (b) C34, axe des ordonnées commun.
+    Dimensions et polices fixées pour l'export (LARGEUR × HAUTEUR px, double colonne) : la figure exportée
+    est exactement celle affichée."""
     cubes = list(series_par_cube)
-    fig = make_subplots(rows=1, cols=len(cubes), shared_yaxes=True, horizontal_spacing=0.10)
-    valeurs = pd.concat([s["med"] for s in series_par_cube.values() if not s.empty])
-    ecart_min = 0.05 * float(valeurs.max() - valeurs.min() or 1.0)   # écart vertical minimal entre étiquettes
+    par_cote = any((s["cote"] == "rempl.").any() for s in series_par_cube.values() if not s.empty)
+    m = dict(l=125, r=20, t=95 if par_cote else 35, b=105)
+    esp = 0.06
+    fig = make_subplots(rows=1, cols=len(cubes), shared_yaxes=True, horizontal_spacing=esp)
+
+    # étendue verticale : place en haut pour les titres de panneau
+    cols_y = ["med", "bas", "haut"] if avec_env else ["med"]
+    tout = pd.concat([s[cols_y].stack() for s in series_par_cube.values() if not s.empty])
+    etendue = float(tout.max() - tout.min() or 1.0)
+    y0, y1 = float(tout.min()) - 0.05 * etendue, float(tout.max()) + 0.17 * etendue
+    haut_px = HAUTEUR - m["t"] - m["b"]
+    ecart_min = 1.15 * TAILLE_ETIQ / haut_px * (y1 - y0)            # hauteur d'une étiquette, en µε
+
     for j, cube in enumerate(cubes, start=1):
         s = series_par_cube[cube]
         fins = []
@@ -124,41 +140,58 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
                               row=1, col=j)
             fig.add_trace(go.Scatter(
                 x=g["t_j"], y=g["med"], mode="lines+markers" if marqueurs else "lines", name=nom,
-                line=dict(color=_rgba(couleur, a), width=2.5), marker=dict(color=_rgba(couleur, a), size=7),
+                line=dict(color=_rgba(couleur, a), width=3), marker=dict(color=_rgba(couleur, a), size=9),
                 customdata=np.c_[g["n"]], showlegend=False,
                 hovertemplate=f"{cube}, {nom}<br>j %{{x:.1f}} : %{{y:.0f}} µε<br>n = %{{customdata[0]}}<extra></extra>"),
                 row=1, col=j)
             if etiquettes:
-                e = g.iloc[-1]
-                fins.append((float(e["t_j"]), float(e["med"]), f"{nom} {e['med']:.0f}".replace("-", "−"), couleur))
+                e = g.iloc[-1]   # la couleur indique le côté : l'étiquette donne le plan et la valeur finale
+                fins.append((float(e["t_j"]), float(e["med"]), f"{plan} {e['med']:.0f}".replace("-", "−"), couleur))
         if etiquettes and fins:
             for (x, y), (_, _, texte, coul) in zip(_ecarter([(x, y) for x, y, _, _ in fins], ecart_min), fins):
-                fig.add_annotation(x=x, y=y, text=texte, xanchor="left", yanchor="middle", xshift=8, showarrow=False,
-                                   row=1, col=j, font=dict(family=FONT_FAMILY, size=FONT_SIZE - 4,
-                                                           color=coul if coul == COULEUR_REMPL else "black"))
-        fig.add_annotation(text=cube, xref=f"x{'' if j == 1 else j} domain", yref=f"y{'' if j == 1 else j} domain", x=0.02, y=0.98,
-                           xanchor="left", yanchor="top", showarrow=False,
-                           font=dict(family=FONT_FAMILY, size=FONT_SIZE + 2, color="black"))
-    if any((s["cote"] == "rempl.").any() for s in series_par_cube.values() if not s.empty):
-        fig.add_annotation(text=f"<span style='color:{COULEUR}'>━ côté fond (Z < 50 mm)</span>   "
-                                f"<span style='color:{COULEUR_REMPL}'>━ côté remplissage (Z > 50 mm)</span>",
-                           xref="paper", yref="paper", x=0, y=1.0, xanchor="left", yanchor="bottom", showarrow=False,
-                           font=dict(family=FONT_FAMILY, size=FONT_SIZE - 3))
+                fig.add_annotation(x=x, y=y, text=texte, xanchor="left", yanchor="middle", xshift=10, showarrow=False,
+                                   bgcolor="white", borderpad=1, row=1, col=j, font=dict(family=FONT_FAMILY, size=TAILLE_ETIQ,
+                                                           color=COULEUR_REMPL if coul == COULEUR_REMPL else "black"))
+        sfx = "" if j == 1 else str(j)
+        fig.add_annotation(text=f"({'abcd'[j - 1]}) {cube}", xref=f"x{sfx} domain", yref=f"y{sfx} domain",
+                           x=0.03, y=0.97, xanchor="left", yanchor="top", showarrow=False,
+                           font=dict(family=FONT_FAMILY, size=TAILLE_PANNEAU, color="black"))
+
+    # légende des côtés : vraie légende Plotly, centrée au-dessus des panneaux, hors du cadre
+    if par_cote:
+        for nom, coul in (("Côté fond (Z < 50 mm)", COULEUR), ("Côté remplissage (Z > 50 mm)", COULEUR_REMPL)):
+            fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines+markers" if marqueurs else "lines", name=nom,
+                                     line=dict(color=coul, width=3), marker=dict(color=coul, size=9)), row=1, col=1)
+
+    # axe des temps : graduations sur le domaine des données, place à droite pour les étiquettes
     xmax = 28 * np.ceil(tmax / 28)
-    fig.update_xaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", showgrid=False,
-                     tickmode="array", tickvals=list(np.arange(0, xmax + 1, 28)), range=[0, xmax * ((1.40 if any((s["cote"] == "rempl.").any() for s in series_par_cube.values() if not s.empty) else 1.22) if etiquettes else 1.02)],
-                     title_text="Temps d'exposition au CO₂ (j)")
-    fig.update_yaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside",
-                     showgrid=True, gridcolor="rgba(0,0,0,0.12)", zeroline=True, zerolinecolor="black", zerolinewidth=1)
-    cols_y = ["med", "bas", "haut"] if avec_env else ["med"]
-    tout = pd.concat([s[cols_y].stack() for s in series_par_cube.values() if not s.empty])
-    etendue = float(tout.max() - tout.min() or 1.0)
-    fig.update_yaxes(range=[float(tout.min()) - 0.05 * etendue, float(tout.max()) + 0.15 * etendue])  # place pour C12 / C34
-    fig.update_yaxes(title_text="Déformation médiane (µε)", row=1, col=1)
-    fig.update_layout(template="simple_white", height=580, margin=dict(l=90, r=30, t=50, b=70),
-                      font=dict(family=FONT_FAMILY, size=FONT_SIZE, color="black"), hovermode="closest")
+    larg_panneau = (LARGEUR - m["l"] - m["r"]) * (1 - esp * (len(cubes) - 1)) / len(cubes)
+    n_car = max((len(f"{p} −0000") for p in PLANS), default=10)
+    frac = (0.52 * TAILLE_ETIQ * n_car + 14) / larg_panneau if etiquettes else 0.02
+    fig.update_xaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", ticklen=6,
+                     showgrid=False, tickmode="array", tickvals=list(np.arange(0, xmax + 1, 28)),
+                     range=[0, xmax / (1 - frac)], tickfont=dict(size=TAILLE_GRAD))
+    fig.update_yaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", ticklen=6,
+                     showgrid=True, gridcolor="rgba(0,0,0,0.12)", zeroline=True, zerolinecolor="black",
+                     zerolinewidth=1, range=[y0, y1], tickfont=dict(size=TAILLE_GRAD))
+    fig.update_yaxes(title_text="Déformation médiane (µε)", title_font=dict(size=TAILLE_TITRE), row=1, col=1)
+    fig.add_annotation(text="Temps d'exposition au CO₂ (j)", xref="paper", yref="paper", x=0.5, y=0,
+                       yshift=-(m["b"] - 22), xanchor="center", yanchor="bottom", showarrow=False,
+                       font=dict(family=FONT_FAMILY, size=TAILLE_TITRE))
+    fig.update_layout(template="simple_white", width=LARGEUR, height=HAUTEUR, margin=m,
+                      font=dict(family=FONT_FAMILY, size=TAILLE_GRAD, color="black"), hovermode="closest",
+                      showlegend=par_cote,
+                      legend=dict(orientation="h", x=0.5, xanchor="center", y=1.03, yanchor="bottom", yref="paper",
+                                  bgcolor="rgba(0,0,0,0)", font=dict(size=TAILLE_ETIQ + 2), itemwidth=60))
     fig.update_yaxes(showgrid=True, gridcolor="rgba(0,0,0,0.12)")   # simple_white masque la grille : on la rétablit
     return fig
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def _image(fig_json, fmt, scale):
+    """Export de la figure (mis en cache : kaleido met quelques secondes)."""
+    import plotly.io as pio
+    return pio.from_json(fig_json).to_image(format=fmt, width=LARGEUR, height=HAUTEUR, scale=scale)
 
 
 def _cases_a_cocher(cube, t, cle, tout_cocher=False):
@@ -218,9 +251,20 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
         st.info("Aucun segment coché.")
         return
     tmax = max(float(s["t_j"].max()) for s in par_cube.values() if not s.empty)
-    st.plotly_chart(figure(par_cube, q is not None, marqueurs, etiquettes, tmax), width="stretch", key="plot_cmp",
-                    config={"toImageButtonOptions": {"format": "svg", "filename": "figure2_C12_C34"}})
-    st.caption("Icône appareil photo : export SVG. C34 s1 n'a plus de données après ≈ 54 j. "
+    fig = figure(par_cube, q is not None, marqueurs, etiquettes, tmax)
+    st.plotly_chart(fig, width="content", key="plot_cmp",
+                    config={"toImageButtonOptions": {"format": "svg", "filename": "figure2_C12_C34",
+                                                     "width": LARGEUR, "height": HAUTEUR}})
+    exp1, exp2 = st.columns(2)
+    fig_json = fig.to_json()
+    for col, fmt, mime, scale in ((exp1, "pdf", "application/pdf", 1), (exp2, "png", "image/png", 2)):
+        try:
+            col.download_button(f"⬇️ Figure ({fmt.upper()}, {LARGEUR}×{HAUTEUR} px)", _image(fig_json, fmt, scale),
+                                file_name=f"figure2_C12_C34.{fmt}", mime=mime, key=f"cmp_dl_{fmt}")
+        except Exception:   # kaleido absent
+            col.caption(f"Export {fmt.upper()} : installer kaleido (pip install kaleido), ou utiliser l'icône appareil photo.")
+    st.caption("La figure affichée a les dimensions et les polices de l'export (double colonne). "
+               "C34 s1 n'a plus de données après ≈ 54 j. "
                "Le plan 8 mm regroupe les segments à 5,5 et 8 mm de la face XY, le plan 16 mm ceux à 13,5 et 16 mm.")
 
     tab = pd.concat([s.assign(cube=c) for c, s in par_cube.items()], ignore_index=True)

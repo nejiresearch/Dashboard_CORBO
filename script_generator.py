@@ -867,7 +867,8 @@ PLAN_PROFONDEUR_NOMINAL = {
 }
 FILENAME_RE = re.compile(r"V[1234]_(\\d{4})(\\d{2})(\\d{2})h(\\d{2})m(\\d{2})")
 ''' + "\n".join(f"{k} = {getattr(oc, k)!r}" for k in
-               ("PLANS", "OPACITE", "JOURS_CIBLES", "DEMI_COEUR_MM", "COULEUR", "COULEUR_REMPL", "FONT_FAMILY", "FONT_SIZE")) + '''
+               ("PLANS", "OPACITE", "JOURS_CIBLES", "DEMI_COEUR_MM", "COULEUR", "COULEUR_REMPL", "FONT_FAMILY",
+                "LARGEUR", "HAUTEUR", "TAILLE_TITRE", "TAILLE_GRAD", "TAILLE_ETIQ", "TAILLE_PANNEAU")) + '''
 
 # ============================================================ réglages (repris du dashboard)
 ''' + reglages + '''
@@ -893,8 +894,7 @@ for cube, path in CSV_PATHS.items():
     par_cube[cube] = series(df, SEGMENTS[cube], QUANTILES, dates, PAR_COTE)
 tmax = max(float(s["t_j"].max()) for s in par_cube.values() if not s.empty)
 fig = figure(par_cube, QUANTILES is not None, MARQUEURS, ETIQUETTES, tmax)
-fig.update_layout(width=1200, height=580)
 fig.show()
-# fig.write_image("figure2_C12_C34.pdf")
-# fig.write_image("figure2_C12_C34.png", scale=3)
+fig.write_image("figure2_C12_C34.pdf")
+fig.write_image("figure2_C12_C34.png", scale=2)
 '''
