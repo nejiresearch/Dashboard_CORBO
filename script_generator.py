@@ -829,3 +829,105 @@ R3.figure_retrait_3d(THETA, DE, DATES, CUBE, g_prep, SEGMENTS, couplage=COUPLAGE
 """
     return _build(titre, corps)
 
+
+
+# ------------------------------------------------------------------ onglet 12 : C12 vs C34
+
+def gen_comparaison_cubes(segs_c12, segs_c34, mode, coeur_z, quantiles, racine_t, tmin, tmax) -> str:
+    """Script autonome : lit les deux CSV, refait l'agrégation de l'onglet « C12 vs C34 » et trace la figure."""
+    params = (f"SEGMENTS = {{'C12': {list(segs_c12)!r}, 'C34': {list(segs_c34)!r}}}\n"
+              f"MODE = {mode!r}            # 'Par plan' ou 'Par segment'\n"
+              f"COEUR_Z = {bool(coeur_z)!r}           # segments traversants Z : cœur seulement (|Z-50| < 10 mm)\n"
+              f"QUANTILES = {tuple(quantiles) if quantiles else None!r}   # enveloppe (None = aucune)\n"
+              f"RACINE_T = {bool(racine_t)!r}\n"
+              f"TMIN, TMAX = {float(tmin)!r}, {float(tmax)!r}\n")
+    return '''"""
+Script généré automatiquement depuis le Dashboard Carbonatation (onglet « C12 vs C34 »).
+Évolution temporelle de la déformation (médiane et enveloppe) pour une sélection de segments des deux cubes.
+
+Pré-requis : pip install pandas numpy plotly kaleido
+"""
+import re
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.express as px
+
+CSV_PATHS = {"C12": "profils_3d_C12.csv", "C34": "profils_3d_C34.csv"}   # <- à adapter
+CUBE_SIDE_M = 0.100
+T0 = pd.Timestamp("2026-07-08 14:40:00")
+PLAN_PROFONDEUR_NOMINAL = {
+    "s11": 8, "s12": 8, "s10": 8, "s14": 8, "s15": 8, "s16": 8, "s17": 8,
+    "s6": 16, "s7": 16, "s8": 16, "s9": 16, "s20": 16, "s19": 16, "s21": 16, "s18": 16,
+    "s4": 30, "s5": 30, "s22": 30, "s23": 30,
+}
+FILENAME_RE = re.compile(r"V[1234]_(\\d{4})(\\d{2})(\\d{2})h(\\d{2})m(\\d{2})")
+COULEUR_PLAN = {"8 mm": "#b2182b", "16 mm": "#ef8a62", "30 mm": "#67a9cf", "traversant Z": "#2166ac"}
+TIRET_CUBE = {"C12": "solid", "C34": "dash"}
+
+# ============================================================ réglages (repris du dashboard)
+''' + params + '''
+
+def charger(path):
+    df = pd.read_csv(path, sep=";")
+    dates = {p: pd.Timestamp(*map(int, FILENAME_RE.search(p).groups())) for p in df["profil"].unique()}
+    df["temps_ecoule_j"] = (df["profil"].map(dates) - T0).dt.total_seconds() / 86400.0
+    etendue = df.groupby("segment")[["X_m", "Y_m", "Z_m"]].agg(lambda c: c.max() - c.min())
+    df["axe_mesure"] = df["segment"].map(etendue.idxmax(axis=1).str[0])
+    L, m = CUBE_SIDE_M, 5e-4
+    dans = ((df[["X_m", "Y_m", "Z_m"]] >= -m) & (df[["X_m", "Y_m", "Z_m"]] <= L + m)).all(axis=1)
+    if COEUR_Z:
+        dans &= (df["axe_mesure"] != "Z") | ((df["Z_m"] - L / 2).abs() < 0.010)
+    df = df[dans & df["valeur_microdefs"].notna()].copy()
+    df["plan"] = df["segment"].map(lambda s: f"{PLAN_PROFONDEUR_NOMINAL[s]} mm" if s in PLAN_PROFONDEUR_NOMINAL else "traversant Z")
+    df.loc[df["axe_mesure"] == "Z", "plan"] = "traversant Z"
+    return df
+
+
+lignes = []
+for cube, path in CSV_PATHS.items():
+    d = charger(path)
+    d = d[d["segment"].isin(SEGMENTS[cube]) & d["temps_ecoule_j"].between(TMIN, TMAX)]
+    if d.empty:
+        continue
+    cle = "plan" if MODE == "Par plan" else "segment"
+    q = QUANTILES or (0.5, 0.5)
+    g = d.groupby([cle, "temps_ecoule_j"])["valeur_microdefs"]
+    s = pd.DataFrame({"med": g.median(), "bas": g.quantile(q[0]), "haut": g.quantile(q[1])}).reset_index()
+    s = s.rename(columns={cle: "courbe", "temps_ecoule_j": "t_j"})
+    s["plan"] = s["courbe"] if MODE == "Par plan" else s["courbe"].map(d.groupby("segment")["plan"].first())
+    s["cube"] = cube
+    lignes.append(s)
+s = pd.concat(lignes, ignore_index=True)
+
+
+def rgba(h, a):
+    h = h.lstrip("#")
+    return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{a})"
+
+
+fig = go.Figure()
+pal = px.colors.qualitative.Dark24
+for k, ((cube, courbe), g) in enumerate(s.groupby(["cube", "courbe"], sort=False)):
+    g = g.sort_values("t_j")
+    x = np.sqrt(g["t_j"].clip(lower=0)) if RACINE_T else g["t_j"]
+    coul = COULEUR_PLAN.get(courbe, "#444444") if MODE == "Par plan" else pal[k % len(pal)]
+    nom = f"{cube} · {courbe}" + ("" if MODE == "Par plan" else f" ({g['plan'].iloc[0]})")
+    if QUANTILES:
+        fig.add_trace(go.Scatter(x=x, y=g["haut"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
+        fig.add_trace(go.Scatter(x=x, y=g["bas"], mode="lines", line=dict(width=0), fill="tonexty",
+                                 fillcolor=rgba(coul, 0.15), showlegend=False, hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=x, y=g["med"], mode="lines", name=nom,
+                             line=dict(color=coul, width=2, dash=TIRET_CUBE[cube])))
+fig.add_hline(y=0, line=dict(color="black", width=0.8))
+fig.update_layout(
+    template="simple_white", font=dict(family="Times New Roman, serif", size=14, color="black"),
+    xaxis=dict(title="√t (j^0,5)" if RACINE_T else "Temps d'exposition au CO₂ (j)", showline=True, mirror=True, ticks="outside"),
+    yaxis=dict(title="Déformation (µε)", showline=True, mirror=True, ticks="outside"),
+    legend=dict(font=dict(size=11), bordercolor="black", borderwidth=0.5),
+    width=900, height=600, plot_bgcolor="white", paper_bgcolor="white",
+)
+fig.show()
+# fig.write_image("comparaison_C12_C34.png", scale=3)
+# fig.write_image("comparaison_C12_C34.pdf")
+'''
