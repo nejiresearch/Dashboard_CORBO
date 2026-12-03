@@ -23,7 +23,7 @@ EXCLUS = {"C12": ["s6", "s7", "s8", "s9", "s10", "s11", "s12"], "C34": []}   # c
 PLANS = ["8 mm", "16 mm", "30 mm", "cœur"]
 OPACITE = {"8 mm": 1.0, "16 mm": 0.75, "30 mm": 0.5, "cœur": 0.3}           # plus foncé = plus près de la face
 ENVELOPPES = {"aucune": None, "p25–p75 (interquartile)": (0.25, 0.75), "p5–p95": (0.05, 0.95), "min–max": (0.0, 1.0)}
-JOURS_CIBLES = [1, 4, 7, 14, 22, 28, 42, 54, 74, 88, 98, 110]               # dates de la figure 2 (plus proches disponibles)
+JOURS_CIBLES = [1, 4, 7, 14, 22, 28, 42, 54, 74, 88, 98, 110, 121]          # dates de la figure 2 (plus proches disponibles)
 DEMI_COEUR_MM = 10.0
 
 # charte graphique (proche des figures de l'article : simple_white, Times, cadre noir)
@@ -164,12 +164,12 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
                                      line=dict(color=coul, width=3), marker=dict(color=coul, size=9)), row=1, col=1)
 
     # axe des temps : graduations sur le domaine des données, place à droite pour les étiquettes
-    xmax = 28 * np.ceil(tmax / 28)
+    xmax = float(tmax) + 2.0                                      # bord droit des données (+ 2 j)
     larg_panneau = (LARGEUR - m["l"] - m["r"]) * (1 - esp * (len(cubes) - 1)) / len(cubes)
     n_car = max((len(f"{p} −0000") for p in PLANS), default=10)
     frac = (0.52 * TAILLE_ETIQ * n_car + 14) / larg_panneau if etiquettes else 0.02
     fig.update_xaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", ticklen=6,
-                     showgrid=False, tickmode="array", tickvals=list(np.arange(0, xmax + 1, 28)),
+                     showgrid=False, tickmode="array", tickvals=list(np.arange(0, xmax, 28)),
                      range=[0, xmax / (1 - frac)], tickfont=dict(size=TAILLE_GRAD))
     fig.update_yaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", ticklen=6,
                      showgrid=True, gridcolor="rgba(0,0,0,0.12)", zeroline=True, zerolinecolor="black",
@@ -238,14 +238,14 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
 
     c1, c2, c3, c4 = st.columns(4)
     env_nom = c1.selectbox("Enveloppe", list(ENVELOPPES), index=0, key="cmp_env")
-    choix_dates = c2.radio("Dates", ["12 dates (figure 2)", "toutes"], horizontal=True, key="cmp_dates")
-    marqueurs = c3.checkbox("Marqueurs", value=choix_dates.startswith("12"), key="cmp_marq")
+    choix_dates = c2.radio("Dates", ["dates de la figure 2", "toutes"], horizontal=True, key="cmp_dates")
+    marqueurs = c3.checkbox("Marqueurs", value=choix_dates.startswith("dates"), key="cmp_marq")
     etiquettes = c4.checkbox("Valeur finale en étiquette", value=True, key="cmp_etiq")
 
     q = ENVELOPPES[env_nom]
     par_cube = {}
     for c in CUBES:
-        dates = tuple(dates_proches(dfs[c]["temps_ecoule_j"].dropna(), JOURS_CIBLES)) if choix_dates.startswith("12") else None
+        dates = tuple(dates_proches(dfs[c]["temps_ecoule_j"].dropna(), JOURS_CIBLES)) if choix_dates.startswith("dates") else None
         par_cube[c] = _series_cache(dfs[c], c, tuple(sel[c]), q, dates, par_cote)
     if all(s.empty for s in par_cube.values()):
         st.info("Aucun segment coché.")
@@ -271,6 +271,6 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
     st.download_button("⬇️ Séries (CSV)", tab.to_csv(index=False, sep=";").encode("utf-8"),
                        file_name="figure2_C12_C34.csv", mime="text/csv")
     with st.expander("📜 Script Python reproductible (notebook)"):
-        st.code(sg.gen_comparaison_cubes(sel["C12"], sel["C34"], q, choix_dates.startswith("12"), marqueurs, etiquettes,
+        st.code(sg.gen_comparaison_cubes(sel["C12"], sel["C34"], q, choix_dates.startswith("dates"), marqueurs, etiquettes,
                                          par_cote),
                 language="python")
