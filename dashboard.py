@@ -441,9 +441,9 @@ ONGLETS = [
     "1️⃣ Effet direct", "2️⃣ Effet indirect", "3️⃣ Anisotropie",
     "4️⃣ Profil segment", "5️⃣ Effet de coin", "6️⃣ Carto 3D",
     "7️⃣ Symétrie Z< vs Z≥", "8️⃣ Heatmap seg×date", "9️⃣ Surface pos×temps",
-    "🔟 Opérations fibres", "1️⃣1️⃣ Fissuration",
+    "🔟 Opérations fibres", "1️⃣1️⃣ Fissuration", "1️⃣2️⃣ C12 vs C34",
 ]
-# Seul l'onglet choisi est calculé (st.tabs exécutait les 11 onglets à chaque interaction).
+# Seul l'onglet choisi est calculé (st.tabs exécutait les 12 onglets à chaque interaction).
 onglet_actif = st.radio("Onglet", range(len(ONGLETS)), format_func=lambda i: ONGLETS[i], horizontal=True,
                         key="onglet_actif", label_visibility="collapsed")
 _chargement = st.empty()
@@ -998,6 +998,12 @@ if onglet_actif == 10:
     import onglet_fissuration
     onglet_fissuration.render({"Cube 12": "C12", "Cube 34": "C34"}[selection], uploaded is not None,
                               df_full, make_multi_cube, COMPOSANTE_LABEL)
+
+
+# ------------------------------------------------------------ 12. comparaison C12 / C34
+if onglet_actif == 11:
+    import onglet_comparaison
+    onglet_comparaison.render(get_data, sg)
 
 
 st.markdown("---")
