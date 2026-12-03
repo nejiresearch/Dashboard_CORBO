@@ -833,7 +833,7 @@ R3.figure_retrait_3d(THETA, DE, DATES, CUBE, g_prep, SEGMENTS, couplage=COUPLAGE
 
 # ------------------------------------------------------------------ onglet 12 : C12 vs C34 (figure 2)
 
-def gen_comparaison_cubes(segs_c12, segs_c34, quantiles, douze_dates, marqueurs, etiquettes) -> str:
+def gen_comparaison_cubes(segs_c12, segs_c34, quantiles, douze_dates, marqueurs, etiquettes, par_cote=False) -> str:
     """Script autonome reproduisant la figure de l'onglet « C12 vs C34 » : lit les deux CSV, mêmes fonctions
     (copiées depuis onglet_comparaison.py), même charte graphique."""
     import onglet_comparaison as oc
@@ -843,7 +843,8 @@ def gen_comparaison_cubes(segs_c12, segs_c34, quantiles, douze_dates, marqueurs,
                 f"QUANTILES = {tuple(quantiles) if quantiles else None!r}   # enveloppe (None = aucune)\n"
                 f"DOUZE_DATES = {bool(douze_dates)!r}   # True : 12 dates les plus proches de JOURS_CIBLES ; False : toutes\n"
                 f"MARQUEURS = {bool(marqueurs)!r}\n"
-                f"ETIQUETTES = {bool(etiquettes)!r}\n")
+                f"ETIQUETTES = {bool(etiquettes)!r}\n"
+                f"PAR_COTE = {bool(par_cote)!r}   # côté remplissage (Z > 50 mm) en rouge\n")
     return '''"""
 Script généré automatiquement depuis le Dashboard Carbonatation (onglet « C12 vs C34 », figure 2 de l'article).
 Déformation médiane par plan en fonction du temps, un panneau par cube.
@@ -866,7 +867,7 @@ PLAN_PROFONDEUR_NOMINAL = {
 }
 FILENAME_RE = re.compile(r"V[1234]_(\\d{4})(\\d{2})(\\d{2})h(\\d{2})m(\\d{2})")
 ''' + "\n".join(f"{k} = {getattr(oc, k)!r}" for k in
-               ("PLANS", "OPACITE", "JOURS_CIBLES", "DEMI_COEUR_MM", "COULEUR", "FONT_FAMILY", "FONT_SIZE")) + '''
+               ("PLANS", "OPACITE", "JOURS_CIBLES", "DEMI_COEUR_MM", "COULEUR", "COULEUR_REMPL", "FONT_FAMILY", "FONT_SIZE")) + '''
 
 # ============================================================ réglages (repris du dashboard)
 ''' + reglages + '''
@@ -889,10 +890,10 @@ par_cube = {}
 for cube, path in CSV_PATHS.items():
     df = charger(path)
     dates = dates_proches(df["temps_ecoule_j"].dropna(), JOURS_CIBLES) if DOUZE_DATES else None
-    par_cube[cube] = series(df, SEGMENTS[cube], QUANTILES, dates)
+    par_cube[cube] = series(df, SEGMENTS[cube], QUANTILES, dates, PAR_COTE)
 tmax = max(float(s["t_j"].max()) for s in par_cube.values() if not s.empty)
 fig = figure(par_cube, QUANTILES is not None, MARQUEURS, ETIQUETTES, tmax)
-fig.update_layout(width=1200, height=560)
+fig.update_layout(width=1200, height=580)
 fig.show()
 # fig.write_image("figure2_C12_C34.pdf")
 # fig.write_image("figure2_C12_C34.png", scale=3)
