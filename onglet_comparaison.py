@@ -104,8 +104,10 @@ def _rgba(hexa, a):
     return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{a:.3f})"
 
 
-def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
+def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax, racine=False):
     """Figure de l'article : deux panneaux côte à côte (a) C12 | (b) C34, axe des ordonnées commun.
+    racine=True : abscisse en √t (j^0,5) ; un processus contrôlé par la diffusion y donne des démarrages
+    décalés proportionnellement à la profondeur et des courbes quasi linéaires.
     Dimensions et polices fixées pour l'export (LARGEUR × HAUTEUR px, double colonne) : la figure exportée
     est exactement celle affichée."""
     cubes = list(series_par_cube)
@@ -122,6 +124,9 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
     haut_px = HAUTEUR - m["t"] - m["b"]
     ecart_min = 1.15 * TAILLE_ETIQ / haut_px * (y1 - y0)            # hauteur d'une étiquette, en µε
 
+    def _x(t):
+        return np.sqrt(np.asarray(t, dtype=float)) if racine else np.asarray(t, dtype=float)
+
     for j, cube in enumerate(cubes, start=1):
         s = series_par_cube[cube]
         fins = []
@@ -133,20 +138,20 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
             couleur = COULEUR_REMPL if cote == "rempl." else COULEUR
             nom = plan + (" (rempl.)" if cote == "rempl." else "")
             if avec_env:
-                fig.add_trace(go.Scatter(x=g["t_j"], y=g["haut"], mode="lines", line=dict(width=0), hoverinfo="skip",
+                fig.add_trace(go.Scatter(x=_x(g["t_j"]), y=g["haut"], mode="lines", line=dict(width=0), hoverinfo="skip",
                                          showlegend=False), row=1, col=j)
-                fig.add_trace(go.Scatter(x=g["t_j"], y=g["bas"], mode="lines", line=dict(width=0), fill="tonexty",
+                fig.add_trace(go.Scatter(x=_x(g["t_j"]), y=g["bas"], mode="lines", line=dict(width=0), fill="tonexty",
                                          fillcolor=_rgba(couleur, 0.12 * a + 0.03), hoverinfo="skip", showlegend=False),
                               row=1, col=j)
             fig.add_trace(go.Scatter(
-                x=g["t_j"], y=g["med"], mode="lines+markers" if marqueurs else "lines", name=nom,
+                x=_x(g["t_j"]), y=g["med"], mode="lines+markers" if marqueurs else "lines", name=nom,
                 line=dict(color=_rgba(couleur, a), width=3), marker=dict(color=_rgba(couleur, a), size=9),
-                customdata=np.c_[g["n"]], showlegend=False,
-                hovertemplate=f"{cube}, {nom}<br>j %{{x:.1f}} : %{{y:.0f}} µε<br>n = %{{customdata[0]}}<extra></extra>"),
+                customdata=np.c_[g["n"], g["t_j"]], showlegend=False,
+                hovertemplate=f"{cube}, {nom}<br>j %{{customdata[1]:.1f}} : %{{y:.0f}} µε<br>n = %{{customdata[0]}}<extra></extra>"),
                 row=1, col=j)
             if etiquettes:
                 e = g.iloc[-1]   # la couleur indique le côté : l'étiquette donne le plan et la valeur finale
-                fins.append((float(e["t_j"]), float(e["med"]), f"{plan} {e['med']:.0f}".replace("-", "−"), couleur))
+                fins.append((float(_x(e["t_j"])), float(e["med"]), f"{plan} {e['med']:.0f}".replace("-", "−"), couleur))
         if etiquettes and fins:
             for (x, y), (_, _, texte, coul) in zip(_ecarter([(x, y) for x, y, _, _ in fins], ecart_min), fins):
                 fig.add_annotation(x=x, y=y, text=texte, xanchor="left", yanchor="middle", xshift=10, showarrow=False,
@@ -164,18 +169,20 @@ def figure(series_par_cube, avec_env, marqueurs, etiquettes, tmax):
                                      line=dict(color=coul, width=3), marker=dict(color=coul, size=9)), row=1, col=1)
 
     # axe des temps : graduations sur le domaine des données, place à droite pour les étiquettes
-    xmax = float(tmax) + 2.0                                      # bord droit des données (+ 2 j)
+    xmax = float(np.sqrt(tmax)) + 0.15 if racine else float(tmax) + 2.0   # bord droit des données
+    pas = 2 if racine else 28
     larg_panneau = (LARGEUR - m["l"] - m["r"]) * (1 - esp * (len(cubes) - 1)) / len(cubes)
     n_car = max((len(f"{p} −0000") for p in PLANS), default=10)
     frac = (0.52 * TAILLE_ETIQ * n_car + 14) / larg_panneau if etiquettes else 0.02
     fig.update_xaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", ticklen=6,
-                     showgrid=False, tickmode="array", tickvals=list(np.arange(0, xmax, 28)),
+                     showgrid=False, tickmode="array", tickvals=list(np.arange(0, xmax, pas)),
                      range=[0, xmax / (1 - frac)], tickfont=dict(size=TAILLE_GRAD))
     fig.update_yaxes(showline=True, linewidth=2, linecolor="black", mirror=True, ticks="outside", ticklen=6,
                      showgrid=True, gridcolor="rgba(0,0,0,0.12)", zeroline=True, zerolinecolor="black",
                      zerolinewidth=1, range=[y0, y1], tickfont=dict(size=TAILLE_GRAD))
     fig.update_yaxes(title_text="Déformation médiane (µε)", title_font=dict(size=TAILLE_TITRE), row=1, col=1)
-    fig.add_annotation(text="Temps d'exposition au CO₂ (j)", xref="paper", yref="paper", x=0.5, y=0,
+    titre_x = "Racine du temps d'exposition au CO₂, √t (j<sup>0,5</sup>)" if racine else "Temps d'exposition au CO₂ (j)"
+    fig.add_annotation(text=titre_x, xref="paper", yref="paper", x=0.5, y=0,
                        yshift=-(m["b"] - 22), xanchor="center", yanchor="bottom", showarrow=False,
                        font=dict(family=FONT_FAMILY, size=TAILLE_TITRE))
     fig.update_layout(template="simple_white", width=LARGEUR, height=HAUTEUR, margin=m,
@@ -241,6 +248,10 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
     choix_dates = c2.radio("Dates", ["dates de la figure 2", "toutes"], horizontal=True, key="cmp_dates")
     marqueurs = c3.checkbox("Marqueurs", value=choix_dates.startswith("dates"), key="cmp_marq")
     etiquettes = c4.checkbox("Valeur finale en étiquette", value=True, key="cmp_etiq")
+    racine = st.checkbox("Abscisse en √t (test d'une cinétique contrôlée par la diffusion)", value=False, key="cmp_racine",
+                         help="Si la diffusion contrôle le front, le démarrage de chaque plan se fait à √t proportionnel à "
+                              "sa profondeur et les courbes deviennent quasi linéaires en √t.")
+    nom_fichier = "figure2_C12_C34" + ("_racine_t" if racine else "")
 
     q = ENVELOPPES[env_nom]
     par_cube = {}
@@ -251,16 +262,16 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
         st.info("Aucun segment coché.")
         return
     tmax = max(float(s["t_j"].max()) for s in par_cube.values() if not s.empty)
-    fig = figure(par_cube, q is not None, marqueurs, etiquettes, tmax)
+    fig = figure(par_cube, q is not None, marqueurs, etiquettes, tmax, racine)
     st.plotly_chart(fig, width="content", key="plot_cmp",
-                    config={"toImageButtonOptions": {"format": "svg", "filename": "figure2_C12_C34",
+                    config={"toImageButtonOptions": {"format": "svg", "filename": nom_fichier,
                                                      "width": LARGEUR, "height": HAUTEUR}})
     exp1, exp2 = st.columns(2)
     fig_json = fig.to_json()
     for col, fmt, mime, scale in ((exp1, "pdf", "application/pdf", 1), (exp2, "png", "image/png", 2)):
         try:
             col.download_button(f"⬇️ Figure ({fmt.upper()}, {LARGEUR}×{HAUTEUR} px)", _image(fig_json, fmt, scale),
-                                file_name=f"figure2_C12_C34.{fmt}", mime=mime, key=f"cmp_dl_{fmt}")
+                                file_name=f"{nom_fichier}.{fmt}", mime=mime, key=f"cmp_dl_{fmt}")
         except Exception:   # kaleido absent
             col.caption(f"Export {fmt.upper()} : installer kaleido (pip install kaleido), ou utiliser l'icône appareil photo.")
     st.caption("La figure affichée a les dimensions et les polices de l'export (double colonne). "
@@ -272,5 +283,5 @@ de la face exposée. L'enveloppe donne la dispersion des points (elle inclut les
                        file_name="figure2_C12_C34.csv", mime="text/csv")
     with st.expander("📜 Script Python reproductible (notebook)"):
         st.code(sg.gen_comparaison_cubes(sel["C12"], sel["C34"], q, choix_dates.startswith("dates"), marqueurs, etiquettes,
-                                         par_cote),
+                                         par_cote, racine),
                 language="python")
