@@ -36,6 +36,7 @@ S_MAX = 25.0          # mm
 ADD_GAIN = 0.04       # gain relatif minimal du SSE pour ajouter une gaussienne
 MERGE_TOL = 0.03      # perte relative maximale du SSE pour accepter une fusion
 LAMBDA_SIGMA = 400.0  # µε/mm : pénalité sur la variation de σ entre deux échéances (régularisation)
+MAX_NFEV_GLOBAL = 300     # évaluations max de l'ajustement global (60 s'arrêtait avant convergence)
 GROUPE_MM = 8.0      # mm : écart maximal entre centres d'un même groupe (regroupement a posteriori)
 SEUIL_RMSE = 2.0      # un pic n'est candidat que s'il dépasse SEUIL_RMSE × RMSE courant (0 = désactivé)
 A_MIN = 500.0         # µε : amplitude minimale d'une gaussienne ajoutée
@@ -257,7 +258,7 @@ def regulariser(hist, lam_sigma=LAMBDA_SIGMA, verbose=True, t_ref=None):
     lo = np.r_[np.zeros(n * T), np.full(n * T, S_MIN), np.maximum(C0 - DECALAGE_MAX, xs[0].min())]
     hi = np.r_[np.full(n * T, 1e3), np.full(n * T, S_MAX), np.minimum(C0 + DECALAGE_MAX, xs[0].max())]
     q0 = np.clip(q0, lo + 1e-9, hi - 1e-9)
-    sol = least_squares(f, q0, bounds=(lo, hi), jac_sparsity=sp, max_nfev=60,
+    sol = least_squares(f, q0, bounds=(lo, hi), jac_sparsity=sp, max_nfev=MAX_NFEV_GLOBAL,
                         x_scale=np.r_[np.full(n * T, 5.0), np.full(n * T, 3.0), np.full(n, 2.0)])
     A, S, C = deballer(sol.x)
     nouv = {}
