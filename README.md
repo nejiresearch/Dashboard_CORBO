@@ -4,8 +4,8 @@ Dashboard Streamlit d'analyse des déformations mesurées par fibres optiques da
 
 ## Contexte de l'essai
 
-- Deux cubes (C12 et C34) de pâte de ciment bas-pH durcie, de 10 cm de côté.
-- Les cubes ont été hydratés, séchés, puis placés dans une enceinte de carbonatation (3 % CO₂, 55 % HR).
+- Deux cubes (C12 et C34) de pâte de ciment bas-pH durcie, de 10 cm de côté : 60 % CEM I 42,5 N et 40 % fumée de silice, E/L = 0,5.
+- Les cubes ont été hydratés 6 mois, séchés 4,5 mois (55 % HR, 20 °C), puis carbonatés dans la même enceinte (3 % CO₂, 55 % HR, 20 °C).
 - Chaque cube est posé dans un grand bac ouvert, lui-même placé dans l'enceinte.
 - Les six faces sont exposées à la carbonatation.
 
@@ -14,12 +14,13 @@ Dashboard Streamlit d'analyse des déformations mesurées par fibres optiques da
 - 2 fibres optiques par cube, placées symétriquement par rapport au plan central (z = 5 cm).
 - Chaque fibre est enrobée dans le bloc par segments tendus, ce qui donne la déformation dans la direction du segment.
 - Les segments **s1, s2, s3** sont orientés selon **z** et appartiennent à l'une des deux fibres. Les autres segments sont dans le plan XY.
-- Dans chaque moitié de cube : 3 plans de fibres XY, à **8 mm, 16 mm et 30 mm** de la face Z la plus proche (Z ≈ 8, 16 et 30 mm d'un côté ; Z ≈ 92, 84 et 70 mm de l'autre, d'après les coordonnées des CSV).
+- Dans chaque moitié de cube : 3 plans de fibres XY, à **8 mm, 16 mm et 30 mm** de la face Z la plus proche (Z ≈ 8, 16 et 30 mm d'un côté ; Z ≈ 92, 84 et 70 mm de l'autre, d'après les coordonnées des CSV). Ces valeurs sont nominales : les segments orientés selon Y des deux premiers plans sont à 5,5 et 13,5 mm de la face.
 
 ### Orientation du cube dans l'enceinte
 
 - Les coordonnées des CSV suivent le repère du plan d'instrumentation et ne sont pas modifiées.
 - Dans l'enceinte, l'axe **X est vertical** (X = 0 en haut), **Z est horizontal** (gauche-droite) et Y est la profondeur. Le plan d'interface (Z = 50 mm) est donc vertical.
+- **Sens de coulage** : les cubes ont été coulés selon l'axe Z. La face **Z = 0 est le fond du moule**, la face **Z = 100 mm est la face de remplissage**. Les cubes ont ensuite été tournés de 90° pour l'essai, d'où un axe Z horizontal dans l'enceinte.
 - Les vues 3D du dashboard (onglets 4, 6, 9 et 10, schémas d'axes) sont tracées dans cette orientation, avec X vertical inversé (0 en haut). Le script exporté de l'onglet 6 aussi.
 - Les déformations et les distances aux faces ne changent pas : le cube est symétrique et ses six faces sont exposées.
 
@@ -37,6 +38,7 @@ Dashboard Streamlit d'analyse des déformations mesurées par fibres optiques da
 | `fit_retrait.py` | Fit pseudo-physique du retrait de la matrice (réaction-diffusion couplée du CO₂, ajustement de l'enveloppe basse). Voir ci-dessous. |
 | `Plan_FIB_C12_V2.toml`, `Plan_FIB_C34_V1.toml` | Plans de fibres de C12 et C34 (indice, paramètres par fibre). |
 | `data/profils_3d_C12.csv`, `data/profils_3d_C34.csv` | Données de mesure (voir ci-dessous). |
+| [`caracterisations/`](caracterisations/README.md) | Analyses complémentaires (MEB-EDS…), un dossier par technique. Non lues par le dashboard. |
 
 ## Format des CSV de données
 
@@ -70,38 +72,36 @@ Observations (microdéformations médianes, essai de 113 jours) :
 | Z ≈ 40-60 mm (cœur) | −1200 µε | −1100 µε |
 | Z ≈ 75-95 mm | −600 à −1800 µε | −3600 µε |
 
-- Z est **horizontal** (voir Orientation) : l'asymétrie est gauche-droite, pas haut-bas.
-- Dans C12, le côté Z faible se contracte jusqu'à environ −6000 µε, tandis que le côté Z fort se contracte très peu.
-- Dans C34, les deux côtés se contractent de façon comparable. Le côté Z fort de C12 est donc anormal, et ce n'est pas une propriété du matériau.
+- Z est **horizontal** (voir Orientation) : l'asymétrie est gauche-droite dans l'enceinte. Elle suit en revanche le sens de coulage : côté Z faible = fond du moule, côté Z fort = face de remplissage.
+- Dans C12, le côté fond se contracte jusqu'à environ −6000 µε, tandis que le côté remplissage se contracte très peu près de la face.
+- C34 présente la même anomalie, en moins épais : après 120 jours, côté remplissage, la médiane à 8 mm reste proche de zéro (+300 µε dans C12, −140 µε dans C34), et celle à 16 mm est de −730 µε dans C12 et −1830 µε dans C34, contre −2700 et −2400 µε côté fond.
+- Les deux cubes ont donc une **couche peu réactive sous la face de remplissage**, plus épaisse dans C12.
 - Ce n'est pas un artefact de fibre : s1 et s3 sont sur la même fibre V2 et montrent les deux comportements.
-- Segments du côté Z fort de C12 (fibre V2, Z > 50 mm) : s4 à s12.
+- Segments du côté remplissage de C12 (fibre V2, Z > 50 mm) : s4 à s12.
   - s6 à s12 (Z ≥ 84 mm) se contractent peu : de +460 à −1300 µε, et s10, s11 et s12 sont proches de 0.
   - s4 et s5 (Z = 70 mm, plan à 30 mm de la face Z = 100 mm) se comportent comme leurs homologues symétriques s22 et s23 (Z = 30 mm) : corrélation de 0,97 à 0,99 sur toute la durée, et −890 à −1970 µε contre −1060 à −1220 µε. Le comportement de C34 aux mêmes positions est cohérent (environ −1000 µε).
-- Le côté Z faible de C12 (fibre V1, Z < 50 mm, segments s14 à s23) se comporte comme C34 aux mêmes profondeurs.
+- Le côté fond de C12 (fibre V1, Z < 50 mm, segments s14 à s23) se comporte comme C34 aux mêmes profondeurs.
 
 Cause à déterminer. L'hypothèse initiale (fond du bac peu accessible au CO₂) ne tient plus, car l'asymétrie est selon Z (horizontal).
 
-#### Hypothèse en cours : ségrégation lors de la coulée
+#### Hypothèses en cours
 
-- Le matériau est un mélange fumée de silice et clinker, visant une hydratation de type bas-pH : pas de portlandite, seulement des C-S-H et quelques phases aluminates.
-- Entre la gâchée et l'analyse, le cube a été retourné de 90°. Une des deux fibres et ses segments se trouvent donc du côté qui était le fond du moule.
-- Une ségrégation aurait eu lieu à la coulée, la fumée de silice étant moins dense que le clinker et les fibres gênant le mélange.
-  - Côté haut du moule : Ca/Si bas, peu de portlandite, beaucoup de C-S-H, donc retrait de carbonatation important (lié aux C-S-H).
-  - Côté fond du moule : beaucoup plus de portlandite, dont la carbonatation entraîne un retrait plus faible.
+La couche peu réactive est du côté du **remplissage**, pas du fond du moule.
 
-Éléments cohérents avec l'hypothèse :
-- Le retrait de carbonatation vient surtout de la décalcification des C-S-H. La carbonatation de la portlandite contribue peu, voire peut gonfler (cohérent avec +460 µε sur s11).
-- La portlandite qui se carbonate comble la porosité, ce qui ralentit le CO₂ côté fond. Les deux effets vont dans le même sens.
+- Le matériau est un mélange de fumée de silice et de clinker, visant une hydratation de type bas-pH : surtout des C-S-H, de l'ettringite, de la fumée de silice résiduelle et peu de portlandite (≈ 2,5 % par DRX).
+- **Hypothèse initiale, peu compatible avec le sens de coulage** : une sédimentation du clinker enrichirait le fond du moule en portlandite et y réduirait le retrait. Or le fond (Z = 0) se contracte normalement.
+- **Hypothèse compatible avec le sens de coulage** : une couche enrichie en fumée de silice non réagie sous la face de remplissage. La silice résiduelle ne se carbonate pas et atténue le retrait.
+- **Autre piste** : une barrière de transport (peau dense) sous la face de remplissage, qui ralentirait aussi le séchage. À tester en comparant les déformations de séchage des deux côtés.
 
-Points de prudence :
-- La cause est plus probablement le ressuage et la sédimentation du clinker que la différence de densité seule. Les fibres, très fines, gênent peu le mélange.
-- Une sédimentation donnerait un gradient progressif. Or s4 et s5 (Z = 70 mm) se comportent comme s22 et s23, et l'écart n'apparaît qu'à Z ≥ 84 mm, donc sur une couche mince.
-- Si C34 a été coulé de la même façon, il devrait montrer la même asymétrie, or elle y est modérée.
+Premiers résultats MEB-EDS sur C12 ([`caracterisations/eds`](caracterisations/eds/README.md)) :
+- Le rapport d'intensités Ca/Si de la matrice est comparable au fond et à 4 mm de la face de remplissage (7 % d'écart, intervalles qui se recouvrent), et celui des agglomérats de silice est semblable.
+- Un seul champ d'environ 0,6 × 0,4 mm par zone : ces cartes ne permettent pas de conclure sur la répartition de la silice, ni pour ni contre une ségrégation.
+
+Point de prudence : l'écart n'apparaît qu'à Z ≥ 84 mm. Les segments s4 et s5 (Z = 70 mm) se comportent comme s22 et s23. Il s'agit donc d'une couche mince, pas d'un gradient sur toute la hauteur.
 
 À vérifier :
-- Le côté Z fort (fibre V2) est-il bien le côté qui était au fond du moule ?
-- C34 a-t-il été coulé ou retourné différemment ?
-- ATG ou DRX (portlandite) et EDS (Ca/Si) sur des tranches de chaque moitié, ainsi que porosimétrie.
+- Répartition de la silice à l'échelle de la section (mosaïque BSE, micro-fluorescence X).
+- ATG ou DRX (portlandite) sur des tranches prises près de Z = 0 et de Z = 100 mm, ainsi que porosimétrie.
 
 À vérifier : la profondeur carbonatée par face (phénolphtaléine après découpe), pour chacune des six faces.
 
