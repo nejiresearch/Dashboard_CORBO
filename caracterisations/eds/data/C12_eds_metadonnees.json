@@ -1,0 +1,339 @@
+{
+  "versions": {
+    "hyperspy": "2.3.0",
+    "exspy": "0.3.2",
+    "rosettasciio": "0.10.0"
+  },
+  "traitement": {
+    "xray_lines": [
+      "C_Ka",
+      "O_Ka",
+      "Al_Ka",
+      "Si_Ka",
+      "S_Ka",
+      "Ca_Ka"
+    ],
+    "fenetres_fond_keV": {
+      "Al_Ka": [
+        1.12,
+        1.16,
+        2.06,
+        2.14
+      ],
+      "Si_Ka": [
+        1.12,
+        1.16,
+        2.06,
+        2.14
+      ],
+      "Ca_Ka": [
+        3.05,
+        3.15,
+        4.2,
+        4.35
+      ]
+    }
+  },
+  "zones": {
+    "top": {
+      "fichier": "CORBO_DFOS1_H/H0_1.bcf",
+      "sha256": "36f0e835798180780a0d4805056400569e42bb90a86049e899fe2f471d7a4a69",
+      "date": "2026-12-21",
+      "heure": "11:04:06",
+      "tension_kV": 15.0,
+      "grandissement": 200.0,
+      "distance_travail_mm": 10.36701165,
+      "inclinaison_deg": 0,
+      "detecteur": "XFlash 30E",
+      "angle_emergence_deg": 35.0,
+      "resolution_MnKa_eV": 130.0,
+      "temps_reel_s": 3001.024512,
+      "temps_actif_s": null,
+      "temps_mise_en_forme": 275000,
+      "moyennage_pixel": 32,
+      "carte_pixels": [
+        256,
+        192
+      ],
+      "taille_pixel": [
+        2.218663231,
+        2.218663231
+      ],
+      "unite_pixel": "µm",
+      "champ": [
+        567.977787136,
+        425.98334035199997
+      ],
+      "canaux": 2048,
+      "keV_par_canal": 0.010001,
+      "decalage_keV": -0.472397235,
+      "coups_moyens_par_pixel": 14186.9,
+      "courant_faisceau_nA": null,
+      "metallisation": "carbone",
+      "polissage": [
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 2.0
+        },
+        {
+          "support": "Piano 1200",
+          "abrasif": "DP-A 15 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Largo",
+          "abrasif": "DP-A 9 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 3.5
+        },
+        {
+          "support": "Dac",
+          "abrasif": "DP-A 3 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 8.0
+        },
+        {
+          "support": "Dur",
+          "abrasif": "DP-A 1 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 9.0
+        }
+      ],
+      "microscope": "ZEISS EVO 25"
+    },
+    "top_deg": {
+      "fichier": "CORBO_DFOS1_Hdeg/H0.bcf",
+      "sha256": "61235f0efead871fa948173f47b25a09bceb9ffaa311a739d804d436e19e57e0",
+      "date": "2026-12-21",
+      "heure": "14:42:09",
+      "tension_kV": 15.0,
+      "grandissement": 200.0,
+      "distance_travail_mm": 10.28668508,
+      "inclinaison_deg": 0,
+      "detecteur": "XFlash 30E",
+      "angle_emergence_deg": 35.0,
+      "resolution_MnKa_eV": 130.0,
+      "temps_reel_s": 3001.024512,
+      "temps_actif_s": null,
+      "temps_mise_en_forme": 275000,
+      "moyennage_pixel": 32,
+      "carte_pixels": [
+        256,
+        192
+      ],
+      "taille_pixel": [
+        2.218663231,
+        2.218663231
+      ],
+      "unite_pixel": "µm",
+      "champ": [
+        567.977787136,
+        425.98334035199997
+      ],
+      "canaux": 2048,
+      "keV_par_canal": 0.010001,
+      "decalage_keV": -0.472397235,
+      "coups_moyens_par_pixel": 12804.9,
+      "courant_faisceau_nA": null,
+      "metallisation": "carbone",
+      "polissage": [
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 2.0
+        },
+        {
+          "support": "Piano 1200",
+          "abrasif": "DP-A 15 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Largo",
+          "abrasif": "DP-A 9 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 3.5
+        },
+        {
+          "support": "Dac",
+          "abrasif": "DP-A 3 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 8.0
+        },
+        {
+          "support": "Dur",
+          "abrasif": "DP-A 1 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 9.0
+        }
+      ],
+      "microscope": "ZEISS EVO 25"
+    },
+    "center": {
+      "fichier": "CORBO_DFOS1_S/H0.bcf",
+      "sha256": "566d64779ed6966016ce251c7285dd6b20301fb94bdc4517b8b74acea2cac291",
+      "date": "2026-12-21",
+      "heure": "13:01:51",
+      "tension_kV": 15.0,
+      "grandissement": 200.0,
+      "distance_travail_mm": 9.285783395,
+      "inclinaison_deg": 0,
+      "detecteur": "XFlash 30E",
+      "angle_emergence_deg": 35.0,
+      "resolution_MnKa_eV": 130.0,
+      "temps_reel_s": 3001.024512,
+      "temps_actif_s": null,
+      "temps_mise_en_forme": 275000,
+      "moyennage_pixel": 32,
+      "carte_pixels": [
+        256,
+        192
+      ],
+      "taille_pixel": [
+        2.218663231,
+        2.218663231
+      ],
+      "unite_pixel": "µm",
+      "champ": [
+        567.977787136,
+        425.98334035199997
+      ],
+      "canaux": 2048,
+      "keV_par_canal": 0.010001,
+      "decalage_keV": -0.472397235,
+      "coups_moyens_par_pixel": 14867.1,
+      "courant_faisceau_nA": null,
+      "metallisation": "carbone",
+      "polissage": [
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 2.0
+        },
+        {
+          "support": "Piano 1200",
+          "abrasif": "DP-A 15 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Largo",
+          "abrasif": "DP-A 9 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 3.5
+        },
+        {
+          "support": "Dac",
+          "abrasif": "DP-A 3 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 8.0
+        },
+        {
+          "support": "Dur",
+          "abrasif": "DP-A 1 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 9.0
+        }
+      ],
+      "microscope": "ZEISS EVO 25"
+    },
+    "bottom": {
+      "fichier": "CORBO_DFOS1_B/H0.bcf",
+      "sha256": "d139c5259bf3cd5d9dfefc2b32351502559a93916337b2c8c2b8afb57efd2773",
+      "date": "2026-12-21",
+      "heure": "12:00:24",
+      "tension_kV": 15.0,
+      "grandissement": 200.0,
+      "distance_travail_mm": 9.846495464,
+      "inclinaison_deg": 0,
+      "detecteur": "XFlash 30E",
+      "angle_emergence_deg": 35.0,
+      "resolution_MnKa_eV": 130.0,
+      "temps_reel_s": 3001.024512,
+      "temps_actif_s": null,
+      "temps_mise_en_forme": 275000,
+      "moyennage_pixel": 32,
+      "carte_pixels": [
+        256,
+        192
+      ],
+      "taille_pixel": [
+        2.218663231,
+        2.218663231
+      ],
+      "unite_pixel": "µm",
+      "champ": [
+        567.977787136,
+        425.98334035199997
+      ],
+      "canaux": 2048,
+      "keV_par_canal": 0.010001,
+      "decalage_keV": -0.472397235,
+      "coups_moyens_par_pixel": 14182.5,
+      "courant_faisceau_nA": null,
+      "metallisation": "carbone",
+      "polissage": [
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Piano 220",
+          "abrasif": null,
+          "lubrifiant": "Éthanol",
+          "duree_min": 2.0
+        },
+        {
+          "support": "Piano 1200",
+          "abrasif": "DP-A 15 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 1.0
+        },
+        {
+          "support": "Largo",
+          "abrasif": "DP-A 9 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 3.5
+        },
+        {
+          "support": "Dac",
+          "abrasif": "DP-A 3 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 8.0
+        },
+        {
+          "support": "Dur",
+          "abrasif": "DP-A 1 µm",
+          "lubrifiant": "Yellow",
+          "duree_min": 9.0
+        }
+      ],
+      "microscope": "ZEISS EVO 25"
+    }
+  }
+}
