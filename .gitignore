@@ -4,3 +4,5 @@ __pycache__/
 .config/
 .ipynb_checkpoints/
 .streamlit/
+*.zarr
+*.zarr.zip
