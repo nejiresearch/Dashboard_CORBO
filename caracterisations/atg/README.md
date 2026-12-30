@@ -24,6 +24,7 @@ Dépendances : `numpy`, `pandas`, `scipy`, `plotly`, `pyarrow` ; `kaleido` pour 
 - Échantillons broyés au pilon en agate, sans séchage préalable.
 - Dérive du creuset vide (`Blanc`) retirée de chaque courbe.
 - Désignation des zones : T (« top », haut lors du coulage) = face de remplissage ; B = fond de moule ; C = cœur.
+- Profondeur de prélèvement : 1 cm sous chaque face.
 
 ## Résultats
 
@@ -38,13 +39,13 @@ Perte de masse directe sur la TG, en % de la masse calcinée à 1000 °C (moyenn
 En % de la masse initiale m0 : 17,9 et 20,7 % (face de remplissage), 18,3 et 21,1 % (fond de moule).
 
 - Les deux faces ont fixé la même quantité de CO₂, à la dispersion près.
+- Capacité de fixation N, avec une masse volumique de la pâte de 1,7 g/cm³ (provisoire) et le CO₂ en % de m0 : N ≈ 6 990 mol/m³ (450–800 °C) à 8 080 mol/m³ (300–800 °C), moyenne des deux faces. La valeur provisoire de l'article (6 500 mol/m³) est un peu en dessous de la borne basse.
 - Les DTG des faces montrent deux pics de carbonates, vers 530 °C (carbonates mal cristallisés) et vers 730 °C (calcite). Le cœur montre un petit pic de portlandite vers 440 °C et des carbonates vers 680 °C.
 
 ## Limites
 
 - Les deux fenêtres comprennent aussi de l'eau liée (de l'ordre de 4 à 6 % de la masse calcinée d'après le cœur) : elles surestiment légèrement le CO₂ fixé.
 - Échantillons non séchés : les valeurs en % de m0 dépendent de leur teneur en eau ; celles en % de la masse à 1000 °C n'en dépendent pas.
-- C1 est écarté : son fichier était en masse relative et sa masse initiale n'est pas sûre. Le cœur ne compte donc qu'un essai pour l'instant.
+- C1 est écarté : son fichier était en masse relative et sa masse initiale n'est pas sûre. Le cœur ne compte donc qu'un essai pour l'instant ; d'autres essais sont prévus.
 - Deux essais par face : les écarts-types sont indicatifs. Une troisième série est prévue.
-- Profondeur de prélèvement sous chaque face : [à compléter].
-- Pour passer à N en mol/m³, il faut la masse volumique de la pâte : [à compléter].
+- La masse volumique de 1,7 g/cm³ est provisoire, en attente d'une mesure. Elle doit correspondre au même état hydrique que m0 (échantillons non séchés) : avec une masse volumique sèche, il faudrait utiliser le CO₂ en % de la masse sèche.
