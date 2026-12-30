@@ -38,7 +38,7 @@ Dashboard Streamlit d'analyse des déformations mesurées par fibres optiques da
 | `fit_retrait.py` | Fit pseudo-physique du retrait de la matrice (réaction-diffusion couplée du CO₂, ajustement de l'enveloppe basse). Voir ci-dessous. |
 | `Plan_FIB_C12_V2.toml`, `Plan_FIB_C34_V1.toml` | Plans de fibres de C12 et C34 (indice, paramètres par fibre). |
 | `data/profils_3d_C12.csv`, `data/profils_3d_C34.csv` | Données de mesure (voir ci-dessous). |
-| [`caracterisations/`](caracterisations/README.md) | Analyses complémentaires (MEB-EDS…), un dossier par technique. Non lues par le dashboard. |
+| [`caracterisations/`](caracterisations/README.md) | Analyses complémentaires (MEB-EDS, ATG, µCT…), un dossier par technique. Non lues par le dashboard. |
 
 ## Format des CSV de données
 
